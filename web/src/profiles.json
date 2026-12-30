@@ -1,0 +1,733 @@
+{
+ "DE": [
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "contains": [
+    "RRX"
+   ],
+   "mode": "regional",
+   "product": "RRX"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "RE",
+    "MEX",
+    "IRE",
+    "FEX",
+    "IR"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "RB",
+    "R",
+    "RS"
+   ],
+   "network_not": "Bremen",
+   "mode": "regional",
+   "product": "RB"
+  },
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "S",
+    "RS"
+   ],
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  }
+ ],
+ "AT": [
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "S"
+   ],
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "WESTBAHN",
+    "WB",
+    "D"
+   ],
+   "mode": "fernverkehr",
+   "product": "IC/EC"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "REX",
+    "CJX",
+    "RE"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  },
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "R",
+    "RB",
+    "IR",
+    "ATB"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  }
+ ],
+ "CH": [
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "S",
+    "SN"
+   ],
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "IR",
+    "PE",
+    "GEX",
+    "BEX",
+    "GPX"
+   ],
+   "mode": "fernverkehr",
+   "product": "IR"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "RE",
+    "REX"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  },
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "R",
+    "RB"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  }
+ ],
+ "LI": [
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "S"
+   ],
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  }
+ ],
+ "FR": [
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "H",
+    "J",
+    "K",
+    "L",
+    "N",
+    "P",
+    "R",
+    "U",
+    "V",
+    "RER",
+    "TRANSILIEN"
+   ],
+   "network": "RER|Transilien|IDFM|Île-de-France|STIF|RATP",
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  },
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "network": "RER|Transilien",
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "IC",
+    "ICN",
+    "INTERCITÉS",
+    "INTERCITES"
+   ],
+   "mode": "fernverkehr",
+   "product": "IC/EC"
+  },
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "TER"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  },
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "network": "\\bTER\\b|Fluo|Aléop|Nomad|Rémi|BreizhGo|ZOU|liO|Mobigo",
+   "mode": "regional",
+   "product": "RE"
+  }
+ ],
+ "LU": [
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "RE"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "RB",
+    "CFL"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  }
+ ],
+ "BE": [
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "S"
+   ],
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "IC"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "L",
+    "P",
+    "ICT"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "service": [
+    "national"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  }
+ ],
+ "NL": [
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "INTERCITY",
+    "ICD"
+   ],
+   "mode": "fernverkehr",
+   "product": "IC/EC"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "SPRINTER",
+    "SPR",
+    "STOPTREIN",
+    "SNELTREIN",
+    "RS",
+    "RB",
+    "RE",
+    "S"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "service": [
+    "night"
+   ],
+   "network": "^NS\\b|Nederlandse|Spoorwegen",
+   "mode": "regional",
+   "product": "RE"
+  }
+ ],
+ "DK": [
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "A",
+    "B",
+    "BX",
+    "C",
+    "E",
+    "F",
+    "H",
+    "S"
+   ],
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "ICL",
+    "LYN"
+   ],
+   "mode": "fernverkehr",
+   "product": "IC/EC"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "RE",
+    "RV",
+    "REGIONALTOG",
+    "ØRESUNDSTÅG"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  }
+ ],
+ "PL": [
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "S",
+    "SKM",
+    "SKA",
+    "PKM"
+   ],
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "EIP",
+    "EIC",
+    "TLK",
+    "IC",
+    "MP"
+   ],
+   "mode": "fernverkehr",
+   "product": "IC/EC"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "R",
+    "RP",
+    "PR",
+    "K",
+    "KD",
+    "KM",
+    "KS",
+    "KW",
+    "KML",
+    "RB",
+    "RE",
+    "M",
+    "IR",
+    "REGIO",
+    "OS"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  }
+ ],
+ "CZ": [
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "S"
+   ],
+   "mode": "nahverkehr",
+   "product": "S-Bahn"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "SC",
+    "EX",
+    "LE"
+   ],
+   "mode": "fernverkehr",
+   "product": "IC/EC"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "R",
+    "RX",
+    "SP"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  },
+  {
+   "route": [
+    "train",
+    "light_rail"
+   ],
+   "gattung": [
+    "OS",
+    "U",
+    "V",
+    "P",
+    "L",
+    "RE",
+    "RB"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  }
+ ],
+ "common": [
+  {
+   "route": [
+    "coach"
+   ],
+   "mode": "fernbus",
+   "product": "Fernbus"
+  },
+  {
+   "route": [
+    "bus",
+    "trolleybus"
+   ],
+   "network": "flix ?bus|\\bflix\\b|bla ?bla|euro ?lines|student agency|regiojet|ouibus|isilines|\\bflibco\\b|sindbad|ic ?bus",
+   "mode": "fernbus",
+   "product": "Fernbus"
+  },
+  {
+   "route": [
+    "bus"
+   ],
+   "service": [
+    "long_distance"
+   ],
+   "mode": "fernbus",
+   "product": "Fernbus"
+  },
+  {
+   "route": [
+    "bus",
+    "trolleybus"
+   ],
+   "service": [
+    "tourism",
+    "bicycle_shuttle"
+   ],
+   "mode": "unassigned",
+   "product": "Ausflug"
+  },
+  {
+   "route": [
+    "bus",
+    "trolleybus"
+   ],
+   "mode": "bus",
+   "product": "Bus"
+  },
+  {
+   "route": [
+    "ferry"
+   ],
+   "service": [
+    "tourism",
+    "excursion",
+    "cruise"
+   ],
+   "mode": "unassigned",
+   "product": "Ausflug"
+  },
+  {
+   "route": [
+    "ferry"
+   ],
+   "mode": "faehre",
+   "product": "Fähre"
+  },
+  {
+   "route": [
+    "subway",
+    "monorail"
+   ],
+   "mode": "metro",
+   "product": "Metro"
+  },
+  {
+   "route": [
+    "tram",
+    "light_rail"
+   ],
+   "mode": "tram",
+   "product": "Tram"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "ICE"
+   ],
+   "mode": "fernverkehr",
+   "product": "ICE"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "FLX",
+    "FLIXTRAIN"
+   ],
+   "mode": "fernverkehr",
+   "product": "Flixtrain"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "network": "flix ?train",
+   "mode": "fernverkehr",
+   "product": "Flixtrain"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "TGV",
+    "OUIGO",
+    "EUROSTAR",
+    "EST",
+    "THALYS",
+    "THA",
+    "RJ",
+    "RJX",
+    "RAILJET",
+    "INOUI"
+   ],
+   "mode": "fernverkehr",
+   "product": "TGV/Railjet/Eurostar"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "IC",
+    "EC",
+    "ECE",
+    "ECD",
+    "EUROCITY",
+    "INTERCITY",
+    "EIC",
+    "EIP",
+    "TLK"
+   ],
+   "mode": "fernverkehr",
+   "product": "IC/EC"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "NJ",
+    "EN",
+    "NIGHTJET",
+    "ES",
+    "EURONIGHT"
+   ],
+   "mode": "fernverkehr",
+   "product": "Nachtzug"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "service": [
+    "tourism",
+    "car_shuttle",
+    "car",
+    "motorail",
+    "event"
+   ],
+   "mode": "unassigned",
+   "product": "Ausflug"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "service": [
+    "night"
+   ],
+   "mode": "fernverkehr",
+   "product": "Nachtzug"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "service": [
+    "high_speed",
+    "long_distance",
+    "international"
+   ],
+   "mode": "fernverkehr",
+   "product": "IC/EC"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "RE",
+    "REX",
+    "TER"
+   ],
+   "mode": "regional",
+   "product": "RE"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "gattung": [
+    "RB"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  },
+  {
+   "route": [
+    "train"
+   ],
+   "service": [
+    "regional",
+    "commuter",
+    "suburban",
+    "local"
+   ],
+   "mode": "regional",
+   "product": "RB"
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+node_modules/
+/web/dist/
+/dist/
+/app/data-*/
+/app/config.php
+/public/assets/
+/public/index.html
+/public/data/
+/public/icon*
+/public/manifest.webmanifest

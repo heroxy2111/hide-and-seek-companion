@@ -1,0 +1,27 @@
+{
+  "name": "hideandseek",
+  "version": "1.0.0",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run",
+    "build": "node scripts/catalog.mjs && tsc -p . && vite build && node scripts/publish.mjs",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@fontsource/quicksand": "^6.0.1",
+    "clipper-lib": "^6.4.2",
+    "d3-contour": "^4.0.3",
+    "maplibre-gl": "^6.23.1",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/d3-contour": "^3.0.6",
+    "@types/geojson": "^7946.0.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true
+}
