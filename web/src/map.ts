@@ -127,8 +127,7 @@ export class GameMap {
     m.addLayer({ id: "out-line", type: "line", source: "out", paint: { "line-color": NAVY, "line-width": 1.5 } });
     m.addLayer({ id: "area", type: "line", source: "area", layout: round, paint: { "line-color": NAVY, "line-width": 2.5 } });
     m.addLayer({ id: "borders", type: "line", source: "borders", paint: { "line-color": get("c"), "line-width": 1.6, "line-dasharray": [3, 2] } });
-    // Zonen überlappen sich in der Stadt stark, deshalb nur ein Hauch Farbe.
-    m.addLayer({ id: "zones", type: "fill", source: "zones", paint: { "fill-color": YELLOW, "fill-opacity": 0.1, "fill-antialias": false } });
+    m.addLayer({ id: "zones", type: "fill", source: "zones", paint: { "fill-color": YELLOW, "fill-opacity": 0.2, "fill-antialias": false } });
     m.addLayer({ id: "zones-line", type: "line", source: "zones", paint: { "line-color": "#d98a12", "line-width": size(0.6, 1.8), "line-opacity": 0.75 } });
     m.addLayer({ id: "lines-rim", type: "line", source: "lines", layout: round, paint: { "line-color": "#ffffff", "line-width": size(3, 8) } });
     m.addLayer({ id: "lines", type: "line", source: "lines", layout: round, paint: { "line-color": get("c"), "line-width": size(1.8, 5) } });

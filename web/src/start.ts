@@ -5,7 +5,7 @@
 import { type P, metres } from "./geo";
 import type { Line, Stop } from "./osm";
 
-export interface Idea { stop: Stop; lines: number; minutes: number; near: number }
+export interface Idea { stop: Stop; lines: number; minutes: number }
 
 /** Reisetempo in km/h zwischen zwei Halten und Minuten, die Warten und Umsteigen im Mittel kosten */
 const PACE: Record<string, [number, number]> = {
@@ -92,7 +92,6 @@ export function suggestStart(stops: Stop[], lines: Line[], most = 3): Idea[] {
 
   /** Linien an der Haltestelle und an denen, die zu Fuß dazugehören */
   const around = (i: number) => new Set([i, ...near[i].map(([k]) => k)].flatMap((k) => stops[k].l));
-  const reach = (ls: Iterable<number>) => { const out = new Set<number>(); for (const l of ls) for (const s of lines[l].s) out.add(s); return out; };
 
   // Alle Haltestellen durchzurechnen dauert bei großen Busnetzen zu lange. Die mit den meisten Linien und die mittigsten reichen.
   const count = Math.min(used.length, Math.max(20, Math.min(150, Math.round(6e6 / size))));
@@ -112,10 +111,7 @@ export function suggestStart(stops: Stop[], lines: Line[], most = 3): Idea[] {
   for (const { i, minutes } of ranked) {
     if (out.length === most) break;
     if (out.some((o) => metres(o.stop.p, stops[i].p) < 400)) continue;
-    const own = around(i), direct = reach(own), change = new Set<number>();
-    for (const s of direct) for (const l of around(s)) change.add(l);
-    const all = reach(change);
-    out.push({ stop: stops[i], lines: own.size, minutes, near: used.filter((k) => all.has(k) || k === i).length / used.length });
+    out.push({ stop: stops[i], lines: weight.get(i)!, minutes });
   }
   return out;
 }

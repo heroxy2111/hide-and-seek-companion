@@ -51,7 +51,6 @@ describe("Startpunkt", () => {
     const [first, ...rest] = suggestStart(stops, lines);
     expect(first.stop.n).toBe("M");
     expect(first.lines).toBe(2);
-    expect(first.near).toBe(1);
     expect(rest.length).toBe(2);
     expect(rest[0].minutes).toBeGreaterThan(first.minutes);
   });

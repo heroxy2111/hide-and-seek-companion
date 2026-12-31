@@ -7,9 +7,9 @@ import { AskPanel } from "./ask";
 import { clockText, timeOfDay } from "./clock";
 import { answerText, title } from "./describe";
 import { toP } from "./facts";
-import { type P, circle, farText, metres, subtract } from "./geo";
+import { type P, circle, farText, metres, subtract, unionAll } from "./geo";
 import { gps } from "./gps";
-import { HidePanel } from "./hide";
+import { HidePanel, StationAsk } from "./hide";
 import { EMPTY, type GameMap, type Hit, area as areaFeature, collection, startMark, lines, point } from "./map";
 import { MapBox, stopTool, tool } from "./maptool";
 import { PLACES, TRANSIT } from "./osm";
@@ -21,8 +21,8 @@ import { type Panel, mySpot, refreshLeft, resetView, setView, toggle, view } fro
 
 // ------------------------------------------------------------------ Mitteilungen
 
-function tell(text: string, tag: string) {
-  toast(text);
+function tell(text: string, tag: string, quiet = false) {
+  if (!quiet) toast(text);
   navigator.vibrate?.([180, 80, 180]);
   if (document.hidden && "Notification" in window && Notification.permission === "granted") {
     // Auf Android darf eine Seite Mitteilungen nicht direkt erzeugen. Dann bleibt es beim Vibrieren.
@@ -38,7 +38,7 @@ function news(before: Room | null, after: Room) {
     if (hider && q.state === "open") tell(tx("Neue Frage. {0}", title(q)), "frage");
     else if (hider && q.state === "thermo" && !was) tell(tx("Die Suchenden starten ein Thermometer. {0}", title(q)), "frage");
     else if (!hider && was && ["answered", "veto"].includes(q.state)) tell(tx("{0}. Antwort: {1}", title(q), answerText(q)), "antwort");
-    else if (!hider && was && was.q !== q.q) tell(tx("Das Versteck-Team hat Zufall gespielt."), "antwort");
+    else if (!hider && was && was.q !== q.q) tell(tx("Das Versteck-Team hat Randomize gespielt."), "antwort");
   }
   for (const l of after.log.slice(before.log.length)) if (["pause", "resume", "found", "end", "move", "hide", "load"].includes(l.type) && (l.team !== after.me.team || l.type === "hide")) tell(known(l.text), l.type);
 }
@@ -68,8 +68,8 @@ function useMapData(map: GameMap | null, room: Room, now: Now, t: number) {
   put([d, view.lines], () => void map!.set("lines", d && view.lines ? collection(d.lines.map((l) => lines(l.w.map((i) => d.ways[i]), { c: l.c ?? TRANSIT[l.m]?.colour ?? "#6f7b87" }))) : EMPTY));
   put([d, view.stops, view.goneStops, left, room.private.stops.join()], () => void map!.set("stops", d && view.stops ? collection(d.stops.map((s) => ({ s, off: room.private.stops.includes(s.id) || (left ? !left.stops.has(s.id) : false) })).filter((x) => view.goneStops || !x.off)
     .map(({ s, off }) => point(s.p, { id: s.id, n: s.n, off, lit: !!left && left.stops.size < d.stops.length }))) : EMPTY));
-  // Nur Haltestellen, die noch in Frage kommen: Dort kann das Versteck liegen.
-  put([d, view.zones, left, room.private.stops.join(), zone], () => void map!.set("zones", d && view.zones ? collection(d.stops.filter((s) => !room.private.stops.includes(s.id) && (!left || left.stops.has(s.id))).map((s) => areaFeature([circle(s.p, zone, 48)]))) : EMPTY));
+  // Nur Haltestellen, die noch in Frage kommen. Ihre Zonen verschmelzen, sonst werden sie in der Stadt immer dunkler.
+  put([d, view.zones, left, room.private.stops.join(), zone], () => void map!.set("zones", d && view.zones ? areaFeature(unionAll(d.stops.filter((s) => !room.private.stops.includes(s.id) && (!left || left.stops.has(s.id))).map((s) => circle(s.p, zone, d.stops.length > 1000 ? 32 : 64)))) : EMPTY));
   put([d, view.pois.join(), room.private.pois.join()], () => void map!.set("pois", d ? collection(d.pois.filter((p) => view.pois.includes(p.k)).map((p) => point(p.p, { id: p.id, n: p.n, c: PLACES[p.k].colour, off: room.private.pois.includes(p.id) }))) : EMPTY));
   put([left, view.clues, w], () => { const gone = w && left && view.clues ? subtract(w.area, left.area) : []; void map!.set("out", gone.length ? areaFeature(gone) : EMPTY); });
   put([d, view.admin.join(), view.borders.join(), view.land], () => {
@@ -108,10 +108,10 @@ function Board({ room, now, t }: { room: Room; now: Now; t: number }) {
   const r = now.round, end = now.hidingEnd, name = now.hidingTeam.name;
   let big = "", head = "", sub = "";
   if (room.status === "finished") { const top = leaderboard(room, t)[0]; big = clockText(top?.best ?? 0); head = top?.best ? tx("Sieg für {0}", top.team.name) : tx("Spiel beendet"); sub = tx("Beste Versteckzeit. Alle Zeiten stehen in der Rangliste."); }
-  else if (now.phase === "plan") { big = clockText(countdown(room, r, now.phase, t)); head = tx("Runde {0}, im Versteck: {1}", r.n + 1, name); sub = tx("Zehn Minuten zum Planen, dann geht es von selbst los"); }
-  else if (now.phase === "wait") { big = clockText(countdown(room, r, now.phase, t)); head = tx("Zuerst im Versteck: {0}", name); sub = now.pause ? tx("Der Beginn verschiebt sich um die Pause") : tx("Beginn {0} Uhr", timeOfDay(r.hidingStart!)); }
+  else if (now.phase === "plan") { big = clockText(countdown(room, r, now.phase, t)); head = tx("Runde {0}: {1} versteckt sich", r.n + 1, name); sub = tx("Zehn Minuten zum Planen, dann geht es von selbst los"); }
+  else if (now.phase === "wait") { big = clockText(countdown(room, r, now.phase, t)); head = tx("{0} versteckt sich zuerst", name); sub = now.pause ? tx("Der Beginn verschiebt sich um die Pause") : tx("Beginn {0} Uhr", timeOfDay(r.hidingStart!)); }
   else if (now.phase === "hiding") {
-    big = clockText(countdown(room, r, now.phase, t)); head = now.hider ? tx("Sucht euch ein Versteck") : tx("Im Versteck: {0}", name); sub = end ? tx("Die Suche beginnt um {0} Uhr", timeOfDay(end)) : tx("Danach beginnt die Suche");
+    big = clockText(countdown(room, r, now.phase, t)); head = now.hider ? tx("Sucht euch ein Versteck") : tx("Gesucht: {0}", name); sub = end ? tx("Die Suche beginnt um {0} Uhr", timeOfDay(end)) : tx("Danach beginnt die Suche");
   } else {
     big = clockText(score(room, r.n, t).total); head = now.hider ? tx("Ihr werdet gesucht") : tx("Gesucht: {0}", name);
     const best = leaderboard(room, t).filter((x) => x.team.id !== r.team && x.best)[0];
@@ -142,7 +142,7 @@ function Draw({ room, done }: { room: Room; done: () => void }) {
     return () => clearTimeout(timer);
   }, [i]);
   return <div class="veil"><div class="lot" role="alertdialog" aria-label={tx("Auslosung")}>
-    <p>{tx("Zuerst im Versteck")}</p><h1 key={i} class={i < 0 ? "drawn" : "flip"}>{i < 0 ? winner.name : names[i % names.length]}</h1><Stripes run={i >= 0} />
+    <p>{tx("Dieses Team versteckt sich zuerst")}</p><h1 key={i} class={i < 0 ? "drawn" : "flip"}>{i < 0 ? winner.name : names[i % names.length]}</h1><Stripes run={i >= 0} />
     {i < 0 && <><p>{room.order.length > 1 && tx("Danach {0}.", room.order.slice(1).map((x) => teamOf(room, x).name).join(tx(", dann ")))}</p><button class="btn primary big" autofocus onClick={done}>{winner.id === room.me.team ? tx("Los geht’s") : tx("Zur Karte")}</button></>}
   </div></div>;
 }
@@ -198,6 +198,10 @@ export function Game({ room }: { room: Room }) {
     if (q?.params.at) map.current?.goTo(toP(q.params.at));
   }, [view.hit]);
 
+  // Nach der Versteckzeit und nach jedem Move braucht die Runde eine Haltestelle.
+  const homeless = now.hider && now.phase === "seeking" && !now.moving && !now.round.station && !!state.world, place = `${room.code}${now.round.n}.${now.round.epoch}`, [later, setLater] = useState("");
+  useEffect(() => { if (homeless) tell(tx("Die Zeit zum Verstecken ist um. Gebt eure Haltestelle an."), "haltestelle", true); }, [homeless, place]);
+
   const tap = (_: P, h: Hit | null) => setView({ hit: h });
   const over = room.status === "finished", last = room.rounds[room.rounds.length - (now.phase === "plan" ? 2 : 1)];
   const undo = last?.ended === "found" && <Do kind="small" on={async () => { if (await confirmBox({ title: tx("Doch nicht gefunden?"), body: tx("Die Runde von {0} läuft dann weiter, als wäre nichts gewesen.", teamOf(room, last.team).name), yes: tx("Runde fortsetzen") })) await act("unfound"); }}>{tx("Doch nicht gefunden")}</Do>;
@@ -223,10 +227,12 @@ export function Game({ room }: { room: Room }) {
         <Legend />
         {view.left && state.world && now.phase === "seeking" && !view.hit && <p class="count"><strong>{view.left.stops.size}</strong>{tx(" von {0} Haltestellen möglich", state.world.data.stops.length)}</p>}
         {view.left && view.left.stops.size === 0 && now.phase === "seeking" && <p class="mapnote">{tx("Keine Haltestelle passt mehr zu allen Antworten. Prüft im Log, ob eine Antwort falsch war, und eure eigenen Ausschlüsse.")}</p>}
+        {homeless && !view.hit && !tool.now && <p class="mapnote">{tx("Tippt auf eure Haltestelle.")}</p>}
         {!state.world && <p class="mapnote">{state.loadError ?? tx("Kartendaten werden geladen")}</p>}
         <HitCard room={room} now={now} t={t} />
       </MapBox>
       {wide && <aside class="panel right paper">{tabs(["log", "score", "info"], view.side, (side) => setView({ side }))}<div class="panel-body paper" key={view.side}>{body(view.side)}</div></aside>}
+      {homeless && later !== place && !showDraw && !tool.now && <StationAsk room={room} t={t} close={() => { setLater(place); if (phone) setView({ panel: "map" }); }} />}
       {showDraw && <Draw room={room} done={() => { drawn.add(room.code); setShowDraw(false); }} />}
     </div>
   );
@@ -236,7 +242,7 @@ const Found = ({ now, kind = "" }: { now: Now; kind?: string }) => <Do kind={kin
 function SeekerActions({ room, now }: { room: Room; now: Now }) {
   const traps = now.round.traps.filter((x) => !x.hit);
   return <Foot>
-    {traps.length > 0 && <p class="hint">{tx("Offene Zeitfallen: {0}", traps.map((x) => `${x.n} (${x.minutes} min)`).join(", "))}</p>}
+    {traps.length > 0 && <p class="hint">{tx("Offene Time Traps: {0}", traps.map((x) => `${x.n} (${x.minutes} min)`).join(", "))}</p>}
     <Found now={now} kind="primary big" />
   </Foot>;
 }

@@ -16,6 +16,7 @@ Sie läuft im Browser am Handy und am Computer, auf Deutsch und Englisch. Zum Sp
 - **Spielgebiet:** Orte suchen, einen Kreis ziehen, selbst zeichnen oder eine GeoJSON- oder KML-Datei laden. Mehrere Gebiete lassen sich verschmelzen. Die Plattform schlägt Spielgröße und Startpunkt vor, ihr könnt beides ändern.
 - **Fragen:** Das Versteck-Team bekommt zu den meisten Fragen einen Antwortvorschlag und gibt ihn selbst frei. Danach verkleinert sich die Karte für die Suchenden. Fotos verschickt ihr über euren eigenen Messenger, hochladen kann man sie hier nicht.
 - **Karte:** Haltestellen, Linien, Versteckzonen, Orte, Wetter und Höhen lassen sich einblenden, einzelne Haltestellen und Orte von Hand ausschließen.
+- **Zeitplan:** „Jetzt spielen“ startet sofort, und jedes Team versteckt sich einmal. „Spiel planen“ legt Beginn, Ende, Runden und Ruhezeiten fest.
 - **Uhren:** Versteckzeit, Antwortzeit und Pausen mit Begründung laufen für alle gleich. Daraus entsteht die Rangliste.
 - **Spielstand:** Ein Spiel lässt sich als verschlüsselte Datei sichern und später auf demselben Server fortsetzen.
 
@@ -26,7 +27,7 @@ Sie läuft im Browser am Handy und am Computer, auf Deutsch und Englisch. Zum Sp
 - Es gibt keine Konten. Gespeichert werden der Spielstand und die Namen, die ihr eingebt.
 - Euren laufenden Standort teilt ihr nur, wenn ihr es einschaltet. Der Server löscht ihn am Spielende, spätestens nach sechs Stunden.
 - Der Ort, von dem aus eine Frage gestellt wird, gehört zur Frage und bleibt gespeichert, bis der Raum gelöscht wird.
-- Den Standort des Verstecks schickt der Server nie an die Suchenden. Die Haltestelle erfahren sie erst durch „Bewegen“, mit Beginn der nächsten Runde oder am Spielende.
+- Den Standort des Verstecks schickt der Server nie an die Suchenden. Die Haltestelle erfahren sie erst durch „Move“, mit Beginn der nächsten Runde oder am Spielende.
 - Räume werden 30 Tage nach der letzten Änderung gelöscht.
 - Kartenbilder, Spieldaten und Höhen lädt der Browser direkt bei den Diensten unter [Quellen](#quellen). Diese sehen dabei eure IP-Adresse. Ortssuche und Wetter fragt der Server ab.
 
@@ -62,7 +63,7 @@ Steht dort, dass PHP nicht in `app/` schreiben darf, braucht der Ordner Schreibr
 - Der Raum gehört dem Gerät, das ihn erstellt. Nach dem Start braucht man zum Beitreten zusätzlich die PIN des Teams. Zehn falsche PINs sperren ein Team für neue Geräte bis zu einer Stunde. Auch neue Räume und Ortssuchen sind pro Stunde begrenzt.
 - Beim Start lädt der Browser des Gastgebers Haltestellen, Linien, Orte, Grenzen und Gewässer aus OpenStreetMap und legt sie für alle auf dem Server ab. Nur Wetter, Höhen und die Straßenfrage werden während des Spiels abgefragt.
 - Die Seite gleicht sich alle drei Sekunden mit dem Server ab.
-- Eine Haltestelle bleibt auf der Karte, solange ihre Versteckzone zu jeder Antwort passt. Nach „Bewegen“ beginnt die Karte von vorn.
+- Eine Haltestelle bleibt auf der Karte, solange ihre Versteckzone zu jeder Antwort passt. Nach „Move“ beginnt die Karte von vorn.
 - Jedes Gerät wählt seine Sprache selbst, gespeichert wird immer auf Deutsch.
 
 ### Festlegungen, wo das Regelwerk Spielraum lässt

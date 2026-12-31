@@ -51,7 +51,7 @@ final class Game
             'settings' => [
                 'mode' => 'base', 'expansion' => false, 'areaName' => '', 'km2' => 0, 'modes' => [],
                 'size' => 'M', 'autoSize' => true, 'zone' => $size['zone'], 'hiding' => $size['hiding'], 'photo' => $size['photo'], 'move' => $size['move'],
-                'hours' => 10, 'rounds' => 1, 'startAt' => null, 'endAt' => null, 'rest' => null, 'tz' => $tz, 'levels' => [0, 0, 0, 0], 'start' => null,
+                'plan' => false, 'rounds' => 1, 'startAt' => null, 'endAt' => null, 'rest' => null, 'tz' => $tz, 'levels' => [0, 0, 0, 0], 'start' => null,
             ],
             'areaV' => 0, 'dataV' => 0, 'teams' => [], 'members' => [], 'order' => [], 'rounds' => [], 'pauses' => [], 'questions' => [], 'log' => [],
         ];
@@ -281,11 +281,17 @@ final class Game
             $s['levels'] = array_map(fn($v) => max(0, min(11, (int) $v)), array_values($in['levels']));
             $doc['dataV'] = 0;
         }
+        if (isset($in['plan'])) {
+            $s['plan'] = (bool) $in['plan'];
+            if (!$s['plan']) {
+                $s['startAt'] = $s['endAt'] = $s['rest'] = null;
+                $s['rounds'] = 1;
+            }
+        }
         $int('zone', 50, 10000);
         $int('hiding', 1, 1440);
         $int('photo', 1, 120);
         $int('move', 1, 1440);
-        $int('hours', 1, 240);
         $int('rounds', 1, 10);
         foreach (['startAt', 'endAt'] as $k) {
             if (array_key_exists($k, $in)) {
@@ -301,6 +307,13 @@ final class Game
             $ok = fn($t) => is_string($t) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t);
             $s['rest'] = is_array($r) && $ok($r['from'] ?? null) && $ok($r['to'] ?? null) ? ['from' => $r['from'], 'to' => $r['to']] : null;
         }
+        $s['plan'] = self::planned($s);
+    }
+
+    /** Räume von früher haben die Angabe noch nicht. */
+    private static function planned(array $s): bool
+    {
+        return ($s['plan'] ?? false) || $s['startAt'] || $s['endAt'] || $s['rest'] || $s['rounds'] > 1;
     }
 
     private static function needLobby(array $doc): void
@@ -400,7 +413,7 @@ final class Game
     {
         $r = &self::round($doc);
         $r['hidingStart'] = $at;
-        self::log($doc, 'hide', 'Runde ' . ($r['n'] + 1) . ' beginnt. Im Versteck: ' . self::teamName($doc, $r['team']), $r['team'], $at);
+        self::log($doc, 'hide', 'Runde ' . ($r['n'] + 1) . ' beginnt. Gesucht: ' . self::teamName($doc, $r['team']), $r['team'], $at);
     }
 
     /** Hält ein laufendes Spiel an, bevor es gesichert wird. So zählt die Zeit bis zum Fortsetzen nirgends mit. */
@@ -577,11 +590,11 @@ final class Game
                 if ((self::movingUntil($doc, $r, $now) ?? 0) > $now) {
                     throw new Problem('Ihr bewegt euch schon.');
                 }
-                $old = $r['station'] ?? throw new Problem('Lege zuerst deine bisherige Haltestelle fest. Die Suchenden erfahren sie beim Bewegen.');
+                $old = $r['station'] ?? throw new Problem('Lege zuerst deine bisherige Haltestelle fest. Die Suchenden erfahren sie durch Move.');
                 $r['moves'][] = ['from' => $now, 'min' => $doc['settings']['move'], 'station' => $old];
                 $r['station'] = $r['pin'] = null;
                 $r['epoch']++;
-                self::log($doc, 'move', "Bewegen gespielt. Die bisherige Haltestelle war {$old['n']}. Die Suchenden bleiben stehen, bis die Zeit um ist.", $me['team']);
+                self::log($doc, 'move', "Move gespielt. Die bisherige Haltestelle war {$old['n']}. Die Suchenden bleiben stehen, bis die Zeit um ist.", $me['team']);
                 return true;
             case 'trap':
                 $needHider();
@@ -592,12 +605,12 @@ final class Game
                     foreach ($r['traps'] as &$t) {
                         if ($t['id'] === $in['hit'] && !$t['hit']) {
                             $t['hit'] = $now;
-                            $r['credits'][] = ['id' => self::id('c'), 'at' => $now, 'minutes' => $t['minutes'], 'reason' => "Zeitfalle {$t['n']}", 'team' => $me['team']];
-                            self::log($doc, 'credit', "Zeitfalle an {$t['n']} ausgelöst: {$t['minutes']} Minuten mehr Versteckzeit.", $me['team']);
+                            $r['credits'][] = ['id' => self::id('c'), 'at' => $now, 'minutes' => $t['minutes'], 'reason' => "Time Trap {$t['n']}", 'team' => $me['team']];
+                            self::log($doc, 'credit', "Time Trap an {$t['n']} ausgelöst: {$t['minutes']} Minuten mehr Versteckzeit.", $me['team']);
                             return true;
                         }
                     }
-                    throw new Problem('Diese Zeitfalle ist schon ausgelöst.');
+                    throw new Problem('Dieser Time Trap ist schon ausgelöst.');
                 }
                 $r['traps'][] = [
                     'id' => self::id('z'), 'n' => self::text($in['n'] ?? '', 120, 'Die Haltestelle'), ...self::at($in),
@@ -710,7 +723,7 @@ final class Game
                 return true;
             case 'random':
                 if ($q['swapped']) {
-                    throw new Problem('Diese Frage kam schon aus dem Zufall.');
+                    throw new Problem('Diese Frage kam schon durch Randomize.');
                 }
                 $pool = array_values(array_filter(self::askable($doc, $q['cat']), fn($id) => $id !== $q['q'] && $id !== 'radar-frei'));
                 if (!$pool) {
@@ -904,7 +917,7 @@ final class Game
     {
         $n = $in['round'] ?? -1;
         if (!is_int($n) || !isset($doc['rounds'][$n]) || $doc['rounds'][$n]['foundAt'] === null) {
-            throw new Problem('Zeitboni zählen erst, wenn die Runde vorbei ist.');
+            throw new Problem('Time Bonus zählt erst, wenn die Runde vorbei ist.');
         }
         $r = &$doc['rounds'][$n];
         if ($r['team'] !== $me['team'] && !$host) {
@@ -912,7 +925,7 @@ final class Game
         }
         $r['bonus'] = ['minutes' => self::number($in['minutes'] ?? 0, 0, 3000), 'percent' => self::number($in['percent'] ?? 0, 0, 500), 'set' => true];
         $parts = array_filter([$r['bonus']['minutes'] ? "{$r['bonus']['minutes']} Minuten" : '', $r['bonus']['percent'] ? "{$r['bonus']['percent']} %" : '']);
-        self::log($doc, 'credit', 'Zeitboni in Runde ' . ($n + 1) . ': ' . ($parts ? implode(' und ', $parts) : 'keine'), $r['team']);
+        self::log($doc, 'credit', 'Time Bonus in Runde ' . ($n + 1) . ': ' . ($parts ? implode(' und ', $parts) : 'keine'), $r['team']);
         return true;
     }
 
@@ -971,7 +984,7 @@ final class Game
         $pub = fn($t) => ['id' => $t['id'], 'name' => $t['name'], 'colour' => $t['colour']];
         $mine = self::team($doc, $me['team']);
         return [
-            'code' => $doc['code'], 'title' => $doc['title'], 'status' => $doc['status'], 'settings' => $doc['settings'],
+            'code' => $doc['code'], 'title' => $doc['title'], 'status' => $doc['status'], 'settings' => ['plan' => self::planned($doc['settings'])] + $doc['settings'],
             'areaV' => $doc['areaV'], 'dataV' => $doc['dataV'], 'host' => $doc['host'],
             'me' => ['id' => $me['id'], 'name' => $me['name'], 'team' => $me['team']],
             'teams' => array_map($pub, $doc['teams']), 'pin' => $mine['pin'], 'private' => $mine['private'],

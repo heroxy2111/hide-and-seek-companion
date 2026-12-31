@@ -101,6 +101,7 @@ it("Fragenzahl wie im Regelwerk", () => {
 
 it("Köln an einem Tag ist ein mittleres Spiel", () => {
   expect(suggestSize(405, 10, 270).size).toBe("M");
+  expect(suggestSize(405, null, null).votes.length).toBe(1);
   expect(suggestSize(80, 6, 60).size).toBe("S");
   expect(suggestSize(41000, 72, 1800).size).toBe("L");
 });

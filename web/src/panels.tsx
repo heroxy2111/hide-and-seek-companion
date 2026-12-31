@@ -113,7 +113,7 @@ export function ScorePanel({ room, t }: { room: Room; t: number }) {
       <div class="rank"><i>{x.best ? i + 1 : ""}</i><b class="dot" style={{ background: x.team.colour }} /><strong>{x.team.name}{x.running && <small>{tx("versteckt sich gerade")}</small>}</strong><span class="digits">{x.rounds.length ? clockText(x.best) : "–"}</span></div>
       {x.rounds.map(({ r, s }) => <div key={r.n} class="rank-round">
         <span>{tx("Runde {0}{1}", r.n + 1, r.foundAt && r.station ? `, ${r.station.n}` : "")}</span><span class="digits">{clockText(s.total)}</span>
-        {Math.abs(s.total - s.hidden) > 999 && <small>{tx("Versteckzeit {0}{1}{2}{3}", clockText(s.hidden), s.credits ? tx(", Gutschriften {0}", clockText(s.credits)) : "", s.bonus ? tx(", Zeitboni {0}", clockText(s.bonus)) : "", s.percent ? tx(", Prozentboni {0}", clockText(s.percent)) : "")}</small>}
+        {Math.abs(s.total - s.hidden) > 999 && <small>{tx("Versteckzeit {0}{1}{2}{3}", clockText(s.hidden), s.credits ? tx(", Gutschriften {0}", clockText(s.credits)) : "", s.bonus ? tx(", Time Bonus {0}", clockText(s.bonus)) : "", s.percent ? tx(", Time Bonus in Prozent {0}", clockText(s.percent)) : "")}</small>}
         {r.foundAt && (r.team === room.me.team || host) && <Bonus room={room} n={r.n} />}
       </div>)}
     </li>)}</ol>
@@ -122,10 +122,10 @@ export function ScorePanel({ room, t }: { room: Room; t: number }) {
 }
 function Bonus({ room, n }: { room: Room; n: number }) {
   const b = room.rounds[n].bonus, [open, setOpen] = useState(false), [m, setM] = useState(b.minutes), [p, setP] = useState(b.percent);
-  if (!open) return <button class="link" onClick={() => setOpen(true)}>{b.set ? tx("Zeitboni ändern") : tx("Zeitboni von der Hand eintragen")}</button>;
+  if (!open) return <button class="link" onClick={() => setOpen(true)}>{b.set ? tx("Time Bonus ändern") : tx("Time Bonus von der Hand eintragen")}</button>;
   return <form class="fields inset" onSubmit={(e) => e.preventDefault()}>
-    <NumberField label={tx("Zeitboni")} unit={tx("Minuten")} value={m} min={0} max={3000} onChange={setM} />
-    {room.settings.expansion && <NumberField label={tx("Prozentboni")} unit="%" value={p} min={0} max={500} onChange={setP} />}
+    <NumberField label={tx("Time Bonus")} unit={tx("Minuten")} value={m} min={0} max={3000} onChange={setM} />
+    {room.settings.expansion && <NumberField label={tx("Time Bonus in Prozent")} unit="%" value={p} min={0} max={500} onChange={setP} />}
     <Do kind="primary" on={async () => { await act("bonus", { round: n, minutes: m, percent: p }); setOpen(false); }}>{tx("Speichern")}</Do>
   </form>;
 }
@@ -139,7 +139,7 @@ export function InfoPanel({ room, now, awake, setAwake }: { room: Room; now: Now
     [tx("Spielart"), `${s.mode === "expert" ? "Expert Mode" : "Hide and Seek"}${s.expansion ? tx(" mit Erweiterung") : ""}`],
     [tx("Spielgebiet"), `${knownArea(s.areaName)}, ${number(s.km2)} km²`], ...(s.start ? [[tx("Startpunkt"), s.start.n] as [string, string]] : []), [tx("Größe"), tx("{0}, {1} Fragen", SIZES[s.size].label, available(s.mode, s.size).length)],
     [tx("Verkehrsmittel"), s.modes.map((m) => TRANSIT[m].label).join(", ")], [tx("Versteckzone"), tx("{0} m Radius", s.zone)], [tx("Versteckphase"), tx("{0} Minuten", s.hiding)],
-    [tx("Antwortzeit"), tx("5 Minuten, Fotos {0} Minuten", s.photo)], [tx("Bewegen"), tx("{0} Minuten", s.move)], [tx("Runden"), tx("{0} je Team", s.rounds)],
+    [tx("Antwortzeit"), tx("5 Minuten, Fotos {0} Minuten", s.photo)], [tx("Zeit für Move"), tx("{0} Minuten", s.move)], [tx("Runden"), tx("{0} je Team", s.rounds)],
     ...(s.endAt ? [[tx("Spielende"), dayAndTime(s.endAt)] as [string, string]] : []), ...(s.rest ? [[tx("Ruhezeit"), tx("{0} bis {1} Uhr", s.rest.from, s.rest.to)] as [string, string]] : []),
     [tx("Reihenfolge"), room.order.map((x) => teamOf(room, x).name).join(tx(", dann "))],
   ];

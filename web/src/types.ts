@@ -3,7 +3,9 @@ import type { Asked, At, Mark } from "./facts";
 
 export interface Settings {
   mode: Mode; expansion: boolean; areaName: string; km2: number; modes: string[]; size: Size; autoSize: boolean;
-  zone: number; hiding: number; photo: number; move: number; hours: number; rounds: number;
+  zone: number; hiding: number; photo: number; move: number; rounds: number;
+  /** Mit festem Beginn, Ende, Ruhezeit oder mehreren Runden. Sonst geht es sofort los, und jedes Team ist einmal dran. */
+  plan: boolean;
   startAt: number | null; endAt: number | null; rest: { from: string; to: string } | null; tz: string; levels: number[];
   /** Räume von früher kennen keinen Startpunkt. */
   start?: Station | null;

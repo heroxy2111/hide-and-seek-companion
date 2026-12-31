@@ -8,13 +8,13 @@ import { CATEGORIES, type Category, type Question, available, byId } from "./cat
 import { clockText, timeOfDay } from "./clock";
 import { detail, title } from "./describe";
 import { type Answer, type At, type Asked, type Params, UNITS, type World, countryGroups, degree, degreeStep, effect, landAt, metroGroups, nameLength, nearest, nearestGroup, placesOf, seaGroups, toAt, toP, unitAt, weatherAt } from "./facts";
-import { type P, circle, contains, distanceTo, farText, geometry, intersect, metres, squareKm } from "./geo";
+import { type P, circle, contains, distanceTo, farText, geometry, intersect, metres, squareKm, unionAll } from "./geo";
 import { gps, locate } from "./gps";
 import { drawArea, pickPoint } from "./maptool";
 import { area as areaFeature, lines, point } from "./map";
 import { heightAt } from "./elevation";
 import { PLACES } from "./osm";
-import { type Now, answerLeft, askedTimes } from "./rules";
+import { type Now, answerLeft, askedTimes, cost } from "./rules";
 import { streetArea } from "./street";
 import type { Room } from "./types";
 import { CatIcon, Check, Do, Field, Foot, Icon, confirmBox, fail } from "./ui";
@@ -29,14 +29,6 @@ export const SpotField = ({ at, set, label }: { at: At | null; set: (a: At) => v
     </div>
   </div>
 );
-
-/** Kosten vor dem Stellen. Im Expert Mode hängen sie bei manchen Fragen von der Antwort ab. */
-function cost(room: Room, cat: Category, times: number): string {
-  const expert = room.settings.mode === "expert";
-  const [d, k] = ({ photo: [1, 1], tentacle: [4, 2], measuring: [3, 1], matching: expert ? [2, 1] : [3, 1], radar: [2, 1], thermometer: [2, 1], weather: [2, 1] } as Record<Category, [number, number]>)[cat];
-  const more = expert && ["matching", "radar", "thermometer"].includes(cat) ? tx(", bei „{0}“ 4 ziehen, 2 behalten", CATEGORIES[cat].no) : "";
-  return tx("{0}{1} ziehen, {2} behalten{3}", times > 1 ? tx("{0}-mal ", times) : "", d, k, more);
-}
 
 export function AskPanel({ room, now, t, foot, found }: { room: Room; now: Now; t: number; foot: ComponentChildren; found: ComponentChildren }) {
   const [cat, setCat] = useState<Category>("radar"), [id, setId] = useState<string | null>(null);
@@ -128,7 +120,7 @@ export function AskForm({ room, q, times, back, open, found }: { room: Room; q: 
           const stops = kept.filter((s) => (e.stop ? e.stop(s) : !e.area || (e.area.length > 0 && distanceTo(e.area, s.p) <= room.settings.zone))).length;
           out.push({ answer: value === "yes" ? CATEGORIES[q.cat].yes : CATEGORIES[q.cat].no, stops, share: e.area ? squareKm(intersect(left?.area ?? w.area, e.area)) / Math.max(base, 1e-9) : 1 });
           if (value === "yes" && e.area) shown.push(areaFeature(e.area));
-          if (e.stop && value === "yes") shown.push(...kept.filter(e.stop).map((s) => areaFeature([circle(s.p, room.settings.zone, 32)])));
+          if (e.stop && value === "yes") shown.push(areaFeature(unionAll(kept.filter(e.stop).map((s) => circle(s.p, room.settings.zone, 32)))));
         }
         if (tool.t === "tentacle" || tool.t === "metro") shown.push(areaFeature([circle(p!, tool.m, 90)]));
         if (!live) return;
@@ -223,12 +215,12 @@ function OpenForSeekers({ room, now, q, t, found }: { room: Room; now: Now; q: A
     setView({ preview: [point(toP(from)), { ...areaFeature([circle(toP(from), m, 90)]) }, ...(here ? [lines([[toP(from), toP(here)]])] : [])] });
     return () => setView({ preview: [] });
   }, [q.id, q.state, here?.lat, here?.lon]);
-  if (q.state === "detail") return <><p class="callout">{tx("Das Versteck-Team hat Zufall gespielt. Statt {0} gilt jetzt diese Frage. Ergänzt eure Angaben.", title({ ...q, q: q.swapped! }))}</p><AskForm key={q.q} room={room} q={byId.get(q.q)!} times={q.times} open={q} found={found} /></>;
+  if (q.state === "detail") return <><p class="callout">{tx("Das Versteck-Team hat Randomize gespielt. Statt {0} gilt jetzt diese Frage. Ergänzt eure Angaben.", title({ ...q, q: q.swapped! }))}</p><AskForm key={q.q} room={room} q={byId.get(q.q)!} times={q.times} open={q} found={found} /></>;
   if (q.state === "thermo" && from) {
     const need = (q.tool as { m: number }).m, gone = here ? metres(toP(from), toP(here)) : 0;
     return <div class="stack">
       <div class="q-head"><CatIcon cat="thermometer" size={42} /><div><h2>{title(q)}</h2><p>{tx("Gestartet um {0} Uhr", timeOfDay(q.askedAt))}</p></div></div>
-      {q.swapped && <p class="callout">{tx("Das Versteck-Team hat Zufall gespielt, deshalb gilt jetzt dieses Thermometer.")}</p>}
+      {q.swapped && <p class="callout">{tx("Das Versteck-Team hat Randomize gespielt, deshalb gilt jetzt dieses Thermometer.")}</p>}
       <p class="fact">{here ? tx("{0} von {1} Luftlinie geschafft.", farText(gone), farText(need)) : tx("Fahrt mindestens {0} Luftlinie vom Startpunkt weg.", farText(need))}</p>
       <meter min={0} max={need} value={Math.min(gone, need)} aria-label={tx("Zurückgelegte Luftlinie")} />
       <SpotField label={tx("Endpunkt")} at={here} set={setAt} />

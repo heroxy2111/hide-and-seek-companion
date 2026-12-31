@@ -117,6 +117,16 @@ function clip(type: number, a: Multi, b: Multi): Multi {
 export const intersect = (a: Multi, b: Multi) => clip(Clipper.ClipType.ctIntersection, a, b);
 export const subtract = (a: Multi, b: Multi) => (b.length ? clip(Clipper.ClipType.ctDifference, a, b) : a);
 export const union = (a: Multi) => clip(Clipper.ClipType.ctUnion, a, []);
+/** Verschmilzt sehr viele Flächen. In räumlichen Hälften gerechnet fallen innere Kanten früh weg, das ist bei Tausenden Kreisen viel schneller. */
+export function unionAll(polys: Poly[]): Multi {
+  const at = (p: Poly, k: number) => p[0][0][k];
+  const merge = (list: Poly[], k: number): Multi => {
+    if (list.length <= 12) return union(list);
+    const sorted = [...list].sort((a, b) => at(a, k) - at(b, k)), half = list.length >> 1;
+    return union([...merge(sorted.slice(0, half), 1 - k), ...merge(sorted.slice(half), 1 - k)]);
+  };
+  return merge(polys, 0);
+}
 
 /** Vergrößert Flächen um einige Meter. Längen werden dafür auf die mittlere Breite gestreckt. */
 export function inflate(m: Multi, by: number): Multi {

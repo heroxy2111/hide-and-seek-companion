@@ -6,11 +6,11 @@ import { CATEGORIES, byId } from "./catalog";
 import { clockText, timeOfDay } from "./clock";
 import { detail, title } from "./describe";
 import { type Answer, type Asked, type Suggestion, metroGroups, placesOf, suggest, toAt, toP } from "./facts";
-import { type P, circle, destination, farText, metres } from "./geo";
+import { circle, destination, farText, metres } from "./geo";
 import { gps, startSharing } from "./gps";
 import { area as areaFeature, lines, point } from "./map";
 import { pickPoint } from "./maptool";
-import { type Now, answerLeft, cardsText } from "./rules";
+import { type Now, answerLeft, cardsText, cost } from "./rules";
 import type { Room, Station } from "./types";
 import { CatIcon, Do, Field, Foot, Icon, confirmBox } from "./ui";
 import { mySpot, setView } from "./view";
@@ -23,11 +23,9 @@ export function dicePoint(q: Asked, station: Station, size: string) {
 }
 
 export function HidePanel({ room, now, t }: { room: Room; now: Now; t: number }) {
-  const w = state.world, r = now.round, spot = mySpot(room, t), mine = spot ? toP(spot.at) : null, zone = room.settings.zone;
-  const near = useMemo(() => (w && mine ? w.data.stops.map((s) => ({ s, m: metres(s.p, mine) })).sort((a, b) => a.m - b.m).slice(0, 4) : []), [w, mine?.[0], mine?.[1]]);
+  const r = now.round, spot = mySpot(room, t), mine = spot ? toP(spot.at) : null, zone = room.settings.zone;
   const seekers = state.positions.filter((p) => p.team !== room.me.team && t - p.seen < 180000);
   const closest = r.station && seekers.length ? Math.min(...seekers.map((p) => metres(toP(p), toP(r.station!)))) : null;
-  const choose = (s: { id: string; n: string; p: P }) => act("station", { station: { id: s.id, n: s.n, ...toAt(s.p) } });
 
   if (now.phase === "plan") return <div class="stack">
     <h2>{tx("Ihr versteckt euch als Nächstes")}</h2>
@@ -45,10 +43,10 @@ export function HidePanel({ room, now, t }: { room: Room; now: Now; t: number })
       <h2>{tx("Haltestelle eurer Zone")}</h2>
       {r.station ? <>
         <p><strong>{r.station.n}</strong>{tx(", Radius {0}", farText(zone))}{mine && metres(mine, toP(r.station)) > zone && <span class="warn">{tx(" Ihr seid {0} außerhalb der Zone.", farText(metres(mine, toP(r.station)) - zone))}</span>}</p>
-        <div class="row"><Do kind="small" on={async () => { if (now.phase === "hiding" || await confirmBox({ title: tx("Haltestelle ändern?"), body: tx("Nach der Versteckphase darf die Zone laut Regeln nur mit der Karte „Bewegen“ wechseln."), yes: tx("Trotzdem ändern") })) await act("station", { station: null }); }}>{tx("Ändern")}</Do></div>
+        <div class="row"><Do kind="small" on={async () => { if (now.phase === "hiding" || await confirmBox({ title: tx("Haltestelle ändern?"), body: tx("Nach der Versteckphase darf die Zone laut Regeln nur mit der Karte „Move“ wechseln."), yes: tx("Trotzdem ändern") })) await act("station", { station: null }); }}>{tx("Ändern")}</Do></div>
       </> : <>
         <p class={now.phase === "seeking" && !now.moving ? "callout" : ""}>{tx("{0}Tippt auf der Karte auf eure Haltestelle oder wählt eine in der Nähe. Nur euer Team sieht sie.", now.phase === "seeking" && !now.moving ? tx("Die Versteckphase ist vorbei. ") : "")}</p>
-        {near.map(({ s, m }) => <Do key={s.id} kind="line" on={() => choose(s)}><strong>{s.n}</strong><span>{farText(m)}</span></Do>)}
+        <NearStops room={room} t={t} />
       </>}
     </section>
     <section>
@@ -65,6 +63,30 @@ export function HidePanel({ room, now, t }: { room: Room; now: Now; t: number })
     <Extras room={room} now={now} />
   </div>;
 }
+
+/** Haltestellen, in deren Zone das Team gerade steht. Weiter entfernte kommen als eigene Zone nicht in Frage. */
+function NearStops({ room, t }: { room: Room; t: number }) {
+  const w = state.world, spot = mySpot(room, t), mine = spot ? toP(spot.at) : null, zone = room.settings.zone;
+  const list = useMemo(() => (w && mine ? w.data.stops.map((s) => ({ s, m: metres(s.p, mine) })).sort((a, b) => a.m - b.m) : []), [w, mine?.[0], mine?.[1]]), inside = list.filter((x) => x.m <= zone).slice(0, 8);
+  if (!list.length) return null;
+  if (!inside.length) return <p class="hint">{tx("Im Umkreis von {0} um euch liegt keine Haltestelle. Am nächsten ist {1}, {2} entfernt.", farText(zone), list[0].s.n, farText(list[0].m))}</p>;
+  return <>{inside.map(({ s, m }) => <Do key={s.id} kind="line" on={() => act("station", { station: { id: s.id, n: s.n, ...toAt(s.p) } })}><strong>{s.n}</strong><span>{farText(m)}</span></Do>)}</>;
+}
+
+/** Fragt nach Ablauf der Versteckzeit, an welcher Haltestelle das Team ist. */
+export function StationAsk({ room, t, close }: { room: Room; t: number; close: () => void }) {
+  return <div class="veil"><div class="lot ask-station" role="alertdialog" aria-label={tx("An welcher Haltestelle seid ihr?")}>
+    <h2>{tx("An welcher Haltestelle seid ihr?")}</h2>
+    <p>{tx("Die Zeit zum Verstecken ist um. Eure Haltestelle legt eure Zone fest. Die Suchenden sehen sie nicht.")}</p>
+    <NearStops room={room} t={t} />
+    {!mySpot(room, t) && !gps.on && <Do on={startSharing}>{tx("Mit GPS vorschlagen")}</Do>}
+    {gps.error && <p class="warn">{gps.error}</p>}
+    <Do on={close}>{tx("Auf der Karte wählen")}</Do>
+  </div></div>;
+}
+
+/** Was die offene Frage dem Versteck-Team einbringt */
+const Cards = ({ room, q, late = false }: { room: Room; q: Asked; late?: boolean }) => <p class="earn">{late ? tx("Zu spät. Für diese Antwort gibt es keine Karten mehr.") : <>{tx("Eure Karten dafür:")} <strong>{cost(room, q.cat, room.settings.mode === "expert" ? 1 : q.times)}</strong></>}</p>;
 
 function AnswerCard({ room, now, q, t }: { room: Room; now: Now; q: Asked; t: number }) {
   const w = state.world, spot = mySpot(room, t), st = now.round.station, [s, setS] = useState<Suggestion | null>(null), [note, setNote] = useState(""), [target, setTarget] = useState(""), chosen = useRef(false);
@@ -100,9 +122,11 @@ function AnswerCard({ room, now, q, t }: { room: Room; now: Now; q: Asked; t: nu
   const left = answerLeft(room, q, t), photo = q.cat === "photo";
 
   if (q.state !== "open") return <section class="answer"><div class="q-head"><CatIcon cat={q.cat} size={42} /><div><h2>{title(q)}</h2><p>{q.state === "thermo" ? tx("Die Suchenden fahren seit {0} Uhr. Beantworten könnt ihr, sobald sie das Thermometer beenden.", timeOfDay(q.askedAt)) : tx("Die Suchenden ergänzen gerade ihre Angaben zur Zufallsfrage.")}</p></div></div>
+    <Cards room={room} q={q} />
     <div class="row wrap"><Do kind="small" on={async () => { if (await confirmBox({ title: tx("Veto spielen?"), body: tx("Dafür braucht ihr die Karte. Die Suchenden bekommen keine Antwort, und ihr zieht nichts."), yes: tx("Veto spielen") })) await act("veto", { id: q.id }); }}>Veto</Do></div></section>;
   return <section class="answer">
     <div class="q-head"><CatIcon cat={q.cat} size={42} /><div><h2>{title(q)}</h2><p class={left !== null && left < 60000 ? "warn" : ""}>{now.paused || left === null ? tx("Antwortzeit steht still") : left > 0 ? tx("Noch {0}", clockText(left)) : tx("{0} überfällig, eure Versteckuhr steht", clockText(-left))}</p></div></div>
+    <Cards room={room} q={q} late={left !== null && left < 0} />
     {detail(q, room.settings.size) && <p>{detail(q, room.settings.size)}</p>}
     {photo && <p class="hint">{byId.get(q.q)?.help}</p>}
     {q.params.dice && <p class="fact">{dice ? tx("Ausgewürfelt: {0}. Der Punkt ist auf der Karte markiert.", dice.text) : tx("Legt zuerst eure Haltestelle fest, dann seht ihr den ausgewürfelten Ort.")}</p>}
@@ -115,7 +139,7 @@ function AnswerCard({ room, now, q, t }: { room: Room; now: Now; q: Asked; t: nu
     <Field label={tx("Notiz für alle, wenn nötig")}><input value={note} maxLength={300} onInput={(e) => setNote(e.currentTarget.value)} /></Field>
     <div class="row wrap">
       <Do kind="small" on={async () => { if (await confirmBox({ title: tx("Veto spielen?"), body: tx("Dafür braucht ihr die Karte. Die Suchenden bekommen keine Antwort, und ihr zieht nichts."), yes: tx("Veto spielen") })) await act("veto", { id: q.id }); }}>Veto</Do>
-      {!q.swapped && <Do kind="small" on={async () => { if (await confirmBox({ title: tx("Zufall spielen?"), body: tx("Dafür braucht ihr die Karte. Die Seite lost eine andere Frage derselben Kategorie aus, die noch nicht gestellt wurde."), yes: tx("Zufall spielen") })) await act("random", { id: q.id }); }}>{tx("Zufall")}</Do>}
+      {!q.swapped && <Do kind="small" on={async () => { if (await confirmBox({ title: tx("Randomize spielen?"), body: tx("Dafür braucht ihr die Karte. Die Seite lost eine andere Frage derselben Kategorie aus, die noch nicht gestellt wurde."), yes: tx("Randomize spielen") })) await act("random", { id: q.id }); }}>Randomize</Do>}
     </div>
   </section>;
 }
@@ -130,20 +154,20 @@ function Extras({ room, now }: { room: Room; now: Now }) {
     {r.traps.length > 0 && <ul class="plain">{r.traps.map((x) => <li key={x.id} class="split"><span><strong>{x.n}</strong><small>{tx("{0} Minuten, {1}", x.minutes, x.open ? tx("offen gelegt") : tx("verdeckt"))}</small></span>{x.hit ? <span>{tx("ausgelöst")}</span> : <Do kind="small" on={() => act("trap", { hit: x.id })}>{tx("Ausgelöst")}</Do>}</li>)}</ul>}
     {r.credits.length > 0 && <ul class="plain">{r.credits.map((c) => <li key={c.id} class="split"><span>{known(c.reason)}</span><strong>{c.minutes > 0 ? "+" : "−"}{Math.abs(c.minutes)} min</strong></li>)}</ul>}
     <div class="row wrap">
-      <Do kind="small" disabled={now.phase !== "seeking" || now.moving || !!now.open || !r.station} on={async () => { if (await confirmBox({ title: tx("Bewegen spielen?"), yes: tx("Bewegen"), body: tx("Dafür braucht ihr die Karte. Die Suchenden erfahren eure jetzige Haltestelle ({0}) und bleiben stehen. Ihr habt {1} Minuten für eine neue Zone.", r.station?.n, room.settings.move) })) await act("move"); }}>{tx("Bewegen")}</Do>
-      {room.settings.expansion && <button class="btn small" aria-expanded={what === "trap"} onClick={() => setWhat(what === "trap" ? "" : "trap")}>{tx("Zeitfalle legen")}</button>}
+      <Do kind="small" disabled={now.phase !== "seeking" || now.moving || !!now.open || !r.station} on={async () => { if (await confirmBox({ title: tx("Move spielen?"), yes: tx("Move spielen"), body: tx("Dafür braucht ihr die Karte. Die Suchenden erfahren eure jetzige Haltestelle ({0}) und bleiben stehen. Ihr habt {1} Minuten für eine neue Zone.", r.station?.n, room.settings.move) })) await act("move"); }}>Move</Do>
+      {room.settings.expansion && <button class="btn small" aria-expanded={what === "trap"} onClick={() => setWhat(what === "trap" ? "" : "trap")}>{tx("Time Trap legen")}</button>}
       <button class="btn small" aria-expanded={what === "credit"} onClick={() => setWhat(what === "credit" ? "" : "credit")}>{tx("Zeit gutschreiben")}</button>
     </div>
     {what && <form class="stack inset" onSubmit={(e) => e.preventDefault()}>
       {what === "trap" && <><Field label={tx("Haltestelle")}><select value={stop} onChange={(e) => setStop(e.currentTarget.value)}><option value="" disabled>{tx("Bitte wählen")}</option>{stops.map((s) => <option key={s.id} value={s.id}>{s.n}</option>)}</select></Field>
         <label class="check"><input type="checkbox" checked={open} onChange={(e) => setOpen(e.currentTarget.checked)} /><span>{tx("Den Suchenden zeigen")}</span></label></>}
-      {what === "credit" && <Field label={tx("Grund")}><input value={reason} maxLength={120} placeholder={tx("z. B. Fluch, Strafe")} onInput={(e) => setReason(e.currentTarget.value)} /></Field>}
+      {what === "credit" && <Field label={tx("Grund")}><input value={reason} maxLength={120} placeholder={tx("z. B. Curse, Strafe")} onInput={(e) => setReason(e.currentTarget.value)} /></Field>}
       <Field label={tx("Minuten")} hint={what === "credit" ? tx("Negative Zahlen ziehen Zeit ab.") : undefined}><input type="number" value={minutes} onInput={(e) => setMinutes(e.currentTarget.value)} /></Field>
       <Do type="submit" kind="primary" disabled={what === "trap" ? !stop : !reason.trim()} on={async () => {
         const s = stops.find((x) => x.id === stop);
         if (what === "trap") await act("trap", { n: s!.n, ...toAt(s!.p), minutes: Number(minutes), open }); else await act("credit", { minutes: Number(minutes), reason });
         setWhat(""); setReason("");
-      }}>{what === "trap" ? tx("Zeitfalle legen") : tx("Gutschreiben")}</Do>
+      }}>{what === "trap" ? tx("Time Trap legen") : tx("Gutschreiben")}</Do>
     </form>}
   </section>;
 }

@@ -175,13 +175,13 @@ export const SIZES: Record<Size, { label: string; hiding: number; zone: number; 
   L: { label: tx("Groß"), hiding: 180, zone: 1000, photo: 20, move: 60 },
 };
 
-/** Vorschlag nach den Tabellen im Regelwerk: Fläche, Haltestellen und Dauer zählen gleich viel. */
-export function suggestSize(km2: number, hours: number, stations: number | null): { size: Size; votes: [string, Size][] } {
+export const spanText = (hours: number) => (hours < 48 ? tx("{0} Stunden", number(hours, 1)) : tx("{0} Tage", number(hours / 24, 1)));
+
+/** Vorschlag nach den Tabellen im Regelwerk: Fläche, Haltestellen und Dauer zählen gleich viel, soweit sie feststehen. */
+export function suggestSize(km2: number, hours: number | null, stations: number | null): { size: Size; votes: [string, Size][] } {
   const pick = (v: number, a: number, b: number): Size => (v < a ? "S" : v < b ? "M" : "L");
-  const votes: [string, Size][] = [
-    [`${number(Math.round(km2))} km²`, pick(km2, 250, 2500)],
-    [hours < 48 ? tx("{0} Stunden", number(hours)) : tx("{0} Tage", Math.round(hours / 24)), pick(hours, 8.01, 36)],
-  ];
+  const votes: [string, Size][] = [[`${number(Math.round(km2))} km²`, pick(km2, 250, 2500)]];
+  if (hours !== null) votes.push([spanText(hours), pick(hours, 8.01, 36)]);
   if (stations !== null) votes.push([tx("{0} Haltestellen", number(stations)), pick(stations, 100, 500)]);
   const mean = votes.reduce((s, [, v]) => s + "SML".indexOf(v), 0) / votes.length;
   return { size: "SML"[Math.round(mean)] as Size, votes };

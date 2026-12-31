@@ -103,6 +103,11 @@ check('Größe setzt Werte aus dem Regelwerk', $room['settings']['hiding'] === 3
 $room = $act($ada, 'settings', ['zone' => 800]);
 check('Zone überschreiben', $room['settings']['zone'] === 800 && $room['settings']['size'] === 'S', $room['settings']);
 $act($ada, 'settings', ['zone' => 5], false);
+$room = $act($ada, 'settings', ['plan' => true]);
+check('Spiel planen', $room['settings']['plan'] === true, $room['settings']);
+$act($ada, 'settings', ['rounds' => 3, 'endAt' => 4000000000000, 'rest' => ['from' => '22:00', 'to' => '08:00']]);
+$room = $act($ada, 'settings', ['plan' => false]);
+check('Jetzt spielen setzt den Zeitplan zurück', [$room['settings']['plan'], $room['settings']['rounds'], $room['settings']['endAt'], $room['settings']['rest']] === [false, 1, null, null], $room['settings']);
 $act($ada, 'start', [], false);
 $gz = gzencode('{"x":1}');
 [$s, $r] = call('area', $ada, $gz, "$code&name=K%C3%B6ln&km2=405&w=6.77&s=50.83&e=7.16&n=51.08", true);

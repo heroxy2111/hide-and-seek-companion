@@ -345,3 +345,5 @@ details > :not(summary) { margin-top: 6px; }
 @media (pointer: coarse) { .help { width: 34px; height: 34px; } }
 .levels th { width: 44px; }
 .undo { margin-bottom: 20px; }
+.lot.ask-station { max-height: calc(100dvh - 36px); overflow-y: auto; }
+.earn { border-left: 4px solid var(--yellow); padding-left: 10px; }

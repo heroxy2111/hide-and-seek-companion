@@ -37,6 +37,9 @@ describe("Englische Texte", () => {
   it("übersetzt Protokolltexte des Servers", () => {
     expect(known("Ausgelost: Rot, dann Blau, dann Grün", "en")).toBe("Drawn: Rot, then Blau, then Grün");
     expect(known("Runde 2 beginnt. Im Versteck: Rot", "en")).toBe("Round 2 begins. Hiding: Rot");
+    expect(known("Runde 2 beginnt. Gesucht: Rot", "en")).toBe("Round 2 begins. Looking for: Rot");
+    expect(known("Time Bonus in Runde 1: 5 Minuten und 10 %", "en")).toBe("Time bonuses in round 1: 5 minutes and 10%");
+    expect(known("Time Trap an Köln Hbf ausgelöst: 1 Minuten mehr Versteckzeit.", "en")).toBe("Time trap at Köln Hbf triggered: 1 minute of extra hiding time.");
     expect(known("Zeitboni in Runde 1: 5 Minuten und 10 %", "en")).toBe("Time bonuses in round 1: 5 minutes and 10%");
     expect(known("Zeitboni in Runde 1: 10 %", "en")).toBe("Time bonuses in round 1: 10%");
     expect(known("Zeitboni in Runde 1: keine", "en")).toBe("Time bonuses in round 1: none");

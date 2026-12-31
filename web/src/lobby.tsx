@@ -3,7 +3,7 @@ import { knownArea, known, number, tx } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type Place, act, placeShape, searchPlace, serverNow, state, suggestPlace, uploadArea, uploadData, useStore } from "./api";
 import { parseArea } from "./area";
-import { SIZES, type Size, available, suggestSize } from "./catalog";
+import { SIZES, type Size, available, spanText, suggestSize } from "./catalog";
 import { toAt } from "./facts";
 import { type Multi, type P, boxOf, circle, polygons, squareKm } from "./geo";
 import { type GameMap, startMark } from "./map";
@@ -24,7 +24,8 @@ export function Lobby({ room }: { room: Room }) {
   const [counted, setCounted] = useState<{ key: string; n: number } | null>(null);
   const set = (more: Record<string, unknown>) => act("settings", more).catch(fail);
   const key = `${room.areaV}|${s.modes.join()}`, stations = counted?.key === key ? counted.n : null;
-  const idea = useMemo(() => (room.areaV ? suggestSize(s.km2, s.hours, stations) : null), [room.areaV, s.km2, s.hours, stations]);
+  const hours = s.startAt && s.endAt && s.endAt > s.startAt ? (s.endAt - s.startAt) / 3600000 : null;
+  const idea = useMemo(() => (room.areaV ? suggestSize(s.km2, hours, stations) : null), [room.areaV, s.km2, hours, stations]);
 
   useEffect(() => { void map.current?.setArea(store.area).then(() => map.current?.fit()); }, [store.area]);
   useEffect(() => { void map.current?.set("start", startMark(s.start)); }, [s.start?.id]);
@@ -77,7 +78,7 @@ export function Lobby({ room }: { room: Room }) {
           <section>
             <h2>{tx("Spielart")}</h2>
             <Choice label={tx("Spielart")} disabled={!host} value={s.mode} set={(mode) => set({ mode })} options={[["base", "Hide and Seek"], ["expert", "Expert Mode"]]} />
-            <Check label={tx("Mit Erweiterung")} hint={tx("Zeitfallen und prozentuale Zeitboni")} on={s.expansion} disabled={!host} set={(expansion) => set({ expansion })} />
+            <Check label={tx("Mit Erweiterung")} hint={tx("Time Traps und Time Bonus in Prozent")} on={s.expansion} disabled={!host} set={(expansion) => set({ expansion })} />
           </section>
           <section>
             <h2>{tx("Verkehrsmittel")}</h2>
@@ -88,18 +89,22 @@ export function Lobby({ room }: { room: Room }) {
             {host ? <StartForm key={key} room={room} load={transit} show={(p) => map.current?.goTo(p, 12)} /> : <p><strong>{s.start!.n}</strong></p>}
           </section>}
           <section>
-            <h2>{tx("Dauer")}</h2>
-            <div class="fields">
-              <NumberField label={tx("Spielzeit")} unit={tx("Stunden")} value={s.hours} min={1} max={240} disabled={!host} onChange={(hours) => set({ hours })} />
-              <NumberField label={tx("Runden je Team")} unit={tx("mal")} value={s.rounds} min={1} max={10} disabled={!host} onChange={(rounds) => set({ rounds })} />
-              <Field label={tx("Start")} hint={tx("Leer lassen, um sofort zu beginnen")}><input type="datetime-local" value={local(s.startAt)} disabled={!host} onChange={(e) => set({ startAt: e.currentTarget.value ? new Date(e.currentTarget.value).getTime() : null })} /></Field>
-              <Field label={tx("Ende")} hint={tx("Die laufende Runde wird dann gewertet")}><input type="datetime-local" value={local(s.endAt)} disabled={!host} onChange={(e) => set({ endAt: e.currentTarget.value ? new Date(e.currentTarget.value).getTime() : null })} /></Field>
-            </div>
-            <Check label={tx("Tägliche Ruhezeit")} hint={tx("Alle Uhren stehen dann still")} on={!!s.rest} disabled={!host} set={(on) => set({ rest: on ? { from: "22:00", to: "08:00" } : null })} />
-            {s.rest && <div class="fields">
-              <Field label={tx("Von")}><input type="time" value={s.rest.from} disabled={!host} onChange={(e) => e.currentTarget.value && set({ rest: { ...s.rest!, from: e.currentTarget.value } })} /></Field>
-              <Field label={tx("Bis")}><input type="time" value={s.rest.to} disabled={!host} onChange={(e) => e.currentTarget.value && set({ rest: { ...s.rest!, to: e.currentTarget.value } })} /></Field>
-            </div>}
+            <h2>{tx("Zeit")}</h2>
+            <Choice label={tx("Zeit")} disabled={!host} value={s.plan ? "plan" : "now"} set={(v) => set({ plan: v === "plan" })} options={[["now", tx("Jetzt spielen")], ["plan", tx("Spiel planen")]]} />
+            {!s.plan ? <p class="hint">{tx("Es geht sofort nach der Auslosung los. Das Spiel endet, wenn sich jedes Team einmal versteckt hat.")}</p> : <>
+              <div class="fields">
+                <Field label={tx("Start")} hint={tx("Leer lassen, um sofort zu beginnen")}><input type="datetime-local" value={local(s.startAt)} disabled={!host} onChange={(e) => set({ startAt: e.currentTarget.value ? new Date(e.currentTarget.value).getTime() : null })} /></Field>
+                <Field label={tx("Ende")} hint={tx("Leer lassen, um alle Runden zu Ende zu spielen")}><input type="datetime-local" value={local(s.endAt)} disabled={!host} onChange={(e) => set({ endAt: e.currentTarget.value ? new Date(e.currentTarget.value).getTime() : null })} /></Field>
+                <NumberField label={tx("Runden je Team")} unit={tx("mal")} value={s.rounds} min={1} max={10} disabled={!host} onChange={(rounds) => set({ rounds })} />
+              </div>
+              {s.endAt && s.endAt <= Math.max(s.startAt ?? 0, serverNow()) ? <p class="warn">{s.startAt && s.endAt <= s.startAt ? tx("Das Ende liegt vor dem Start.") : tx("Das Ende liegt in der Vergangenheit.")}</p>
+                : s.endAt && <p class="hint">{hours && tx("Das sind {0}. ", spanText(hours))}{tx("Am Ende wird die laufende Runde mit ihrer bisherigen Zeit gewertet.")}</p>}
+              <Check label={tx("Tägliche Ruhezeit")} hint={tx("Alle Uhren stehen dann still")} on={!!s.rest} disabled={!host} set={(on) => set({ rest: on ? { from: "22:00", to: "08:00" } : null })} />
+              {s.rest && <div class="fields">
+                <Field label={tx("Von")}><input type="time" value={s.rest.from} disabled={!host} onChange={(e) => e.currentTarget.value && set({ rest: { ...s.rest!, from: e.currentTarget.value } })} /></Field>
+                <Field label={tx("Bis")}><input type="time" value={s.rest.to} disabled={!host} onChange={(e) => e.currentTarget.value && set({ rest: { ...s.rest!, to: e.currentTarget.value } })} /></Field>
+              </div>}
+            </>}
           </section>
           <section>
             <h2>{tx("Spielgröße")}</h2>
@@ -120,7 +125,7 @@ export function Lobby({ room }: { room: Room }) {
               <NumberField label={tx("Radius der Versteckzone")} unit={tx("Meter")} value={s.zone} min={50} max={10000} step={50} disabled={!host} onChange={(zone) => set({ zone })} />
               <NumberField label={tx("Versteckphase")} unit={tx("Minuten")} value={s.hiding} min={1} max={1440} disabled={!host} onChange={(hiding) => set({ hiding })} />
               <NumberField label={tx("Zeit für Fotos")} unit={tx("Minuten")} value={s.photo} min={1} max={120} disabled={!host} onChange={(photo) => set({ photo })} />
-              <NumberField label={tx("Zeit für neue Zone (Karte Bewegen)")} unit={tx("Minuten")} value={s.move} min={1} max={1440} disabled={!host} onChange={(move) => set({ move })} />
+              <NumberField label={tx("Zeit für neue Zone (Karte Move)")} unit={tx("Minuten")} value={s.move} min={1} max={1440} disabled={!host} onChange={(move) => set({ move })} />
             </div>
             <details><summary>{tx("Verwaltungsebenen anpassen")}</summary>
               <p class="hint">{tx("Jede Verwaltungsebene bekommt eine Zahl aus OpenStreetMap. 0 wählt automatisch.")} <button type="button" class="help" aria-label={tx("Was bedeuten die Zahlen?")} title={tx("Was bedeuten die Zahlen?")} onClick={() => void confirmBox({ title: tx("Was bedeuten die Zahlen?"), body: <Levels />, yes: tx("Schließen"), only: true })}>?</button></p>
@@ -201,7 +206,7 @@ function StartForm({ room, load, show }: { room: Room; load: () => ReturnType<ty
     {s.start ? <div class="split"><p><strong>{s.start.n}</strong></p><Do kind="small" on={() => act("settings", { start: null })}>{tx("Entfernen")}</Do></div>
       : <p>{tx("Hier trefft ihr euch, bevor es losgeht. Der Vorschlag liegt zentral und ist gut angebunden.")}</p>}
     {ideas ? <>
-      <ul class="places">{ideas.map((x) => <li key={x.stop.id} class={s.start?.id === x.stop.id ? "on" : ""}><Do kind="line" on={() => take(x)}><strong>{x.stop.n}</strong><span>{x.lines === 1 ? tx("1 Linie") : tx("{0} Linien", x.lines)}{tx(", im Schnitt etwa {0} Minuten bis zu einer Haltestelle, {1} % mit höchstens einem Umstieg", Math.round(x.minutes), Math.floor(x.near * 100))}</span></Do></li>)}</ul>
+      <ul class="places">{ideas.map((x) => <li key={x.stop.id} class={s.start?.id === x.stop.id ? "on" : ""}><Do kind="line" on={() => take(x)}><strong>{x.stop.n}</strong><span>{x.lines === 1 ? tx("1 Linie") : tx("{0} Linien", x.lines)}{tx(", im Schnitt etwa {0} Minuten Fahrt zu den anderen Haltestellen", Math.round(x.minutes))}</span></Do></li>)}</ul>
       <p class="hint">{tx("Die Zeiten sind nach Strecke und Verkehrsmittel geschätzt, ohne Fahrplan.")}</p>
     </> : <Do disabled={!room.areaV || !state.area || !s.modes.length} on={suggest}>{tx("Startpunkt vorschlagen")}</Do>}
     {!ideas && <p class="hint">{!room.areaV || !s.modes.length ? tx("Dafür braucht es das Spielgebiet und mindestens ein Verkehrsmittel.") : tx("Dafür werden die Haltestellen aus OpenStreetMap geladen. Das dauert meist ein bis zwei Minuten.")}</p>}

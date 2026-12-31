@@ -1,5 +1,6 @@
 /** Spielstand auswerten: Phase, Uhren und Rangliste. Rechnet genauso wie app/lib/game.php. */
 import { tx } from "./i18n";
+import { CATEGORIES, type Category } from "./catalog";
 import { type Pause, active, after, left, pausedAt } from "./clock";
 import type { Asked } from "./facts";
 import type { Room, Round, Team } from "./types";
@@ -75,3 +76,10 @@ export function leaderboard(room: Room, now: number) {
 export const valid = (room: Room, r: Round) => room.questions.filter((q) => q.round === r.n && q.epoch === r.epoch && q.state === "answered");
 export const askedTimes = (room: Room, r: Round, id: string) => room.questions.filter((q) => q.round === r.n && q.q === id && q.state !== "dropped").length;
 export const cardsText = (r: { draw: number; keep: number; times: number }) => tx("{0} ziehen, {1} behalten{2}", r.draw, r.keep, r.times > 1 ? tx(", das Ganze {0}-mal", r.times) : "");
+/** Karten, die eine Antwort bringt, bevor sie feststeht. Im Expert Mode hängen sie bei manchen Fragen von der Antwort ab. */
+export function cost(room: Room, cat: Category, times: number): string {
+  const expert = room.settings.mode === "expert";
+  const [d, k] = ({ photo: [1, 1], tentacle: [4, 2], measuring: [3, 1], matching: expert ? [2, 1] : [3, 1], radar: [2, 1], thermometer: [2, 1], weather: [2, 1] } as Record<Category, [number, number]>)[cat];
+  const more = expert && ["matching", "radar", "thermometer"].includes(cat) ? tx(", bei „{0}“ 4 ziehen, 2 behalten", CATEGORIES[cat].no) : "";
+  return tx("{0}{1} ziehen, {2} behalten{3}", times > 1 ? tx("{0}-mal ", times) : "", d, k, more);
+}
