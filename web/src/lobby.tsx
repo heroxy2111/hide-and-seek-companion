@@ -206,8 +206,8 @@ function StartForm({ room, load, show }: { room: Room; load: () => ReturnType<ty
     {s.start ? <div class="split"><p><strong>{s.start.n}</strong></p><Do kind="small" on={() => act("settings", { start: null })}>{tx("Entfernen")}</Do></div>
       : <p>{tx("Hier trefft ihr euch, bevor es losgeht. Der Vorschlag liegt zentral und ist gut angebunden.")}</p>}
     {ideas ? <>
-      <ul class="places">{ideas.map((x) => <li key={x.stop.id} class={s.start?.id === x.stop.id ? "on" : ""}><Do kind="line" on={() => take(x)}><strong>{x.stop.n}</strong><span>{x.lines === 1 ? tx("1 Linie") : tx("{0} Linien", x.lines)}{tx(", im Schnitt etwa {0} Minuten Fahrt zu den anderen Haltestellen", Math.round(x.minutes))}</span></Do></li>)}</ul>
-      <p class="hint">{tx("Die Zeiten sind nach Strecke und Verkehrsmittel geschätzt, ohne Fahrplan.")}</p>
+      <ul class="places">{ideas.map((x) => <li key={x.stop.id} class={s.start?.id === x.stop.id ? "on" : ""}><Do kind="line" on={() => take(x)}><strong>{x.stop.n}</strong><span>{x.lines === 1 ? tx("1 Linie") : tx("{0} Linien", x.lines)}{tx(", {0} Haltestellen ohne Umstieg, im Schnitt etwa {1} Minuten Fahrt zu allen", x.direct, Math.round(x.minutes))}</span></Do></li>)}</ul>
+      <p class="hint">{tx("Große Knoten mit vielen Direktverbindungen zählen mehr. Die Zeiten sind nach Strecke, Verkehrsmittel und Zahl der Linien geschätzt, ohne Fahrplan.")}</p>
     </> : <Do disabled={!room.areaV || !state.area || !s.modes.length} on={suggest}>{tx("Startpunkt vorschlagen")}</Do>}
     {!ideas && <p class="hint">{!room.areaV || !s.modes.length ? tx("Dafür braucht es das Spielgebiet und mindestens ein Verkehrsmittel.") : tx("Dafür werden die Haltestellen aus OpenStreetMap geladen. Das dauert meist ein bis zwei Minuten.")}</p>}
   </>;

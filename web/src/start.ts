@@ -1,17 +1,22 @@
 /**
- * Empfiehlt einen gemeinsamen Startpunkt: die Haltestelle, von der aus man im Schnitt am schnellsten zu allen anderen kommt.
+ * Empfiehlt einen gemeinsamen Startpunkt: eine Haltestelle, von der aus man schnell und möglichst ohne Umstieg zu den anderen kommt.
  * Fahrpläne gibt es in OpenStreetMap nicht. Die Zeiten sind deshalb aus Strecke, Verkehrsmittel und Wartezeit geschätzt.
  */
 import { type P, metres } from "./geo";
 import type { Line, Stop } from "./osm";
 
-export interface Idea { stop: Stop; lines: number; minutes: number }
+/** direct zählt die anderen Haltestellen, die ohne Umstieg erreichbar sind. */
+export interface Idea { stop: Stop; lines: number; direct: number; minutes: number }
 
 /** Reisetempo in km/h zwischen zwei Halten und Minuten, die Warten und Umsteigen im Mittel kosten */
 const PACE: Record<string, [number, number]> = {
   fernverkehr: [120, 20], regional: [70, 13], nahverkehr: [50, 8], tram: [25, 5], metro: [35, 4], bus: [22, 8], fernbus: [70, 30], faehre: [15, 15],
 };
 const WALK = 70, REACH = 300;
+/** So viel der Fahrzeit erlässt die Wertung der Haltestelle mit den meisten Direktzielen, den anderen anteilig. */
+const DIRECT = 0.25;
+/** Wo mehrere Linien halten, fährt öfter etwas. Ein Drittel der Wartezeit bleibt immer. */
+const waiting = (wait: number, lines: number) => wait * (1 / 3 + 2 / 3 / Math.sqrt(lines));
 
 /** Halte je Linie als Kanten. Halte anderer Varianten stehen am Ende der Liste und hängen am nächstgelegenen Halt. */
 export function hops(line: Line, stops: Stop[]): [number, number, number][] {
@@ -44,6 +49,10 @@ export function suggestStart(stops: Stop[], lines: Line[], most = 3): Idea[] {
   if (!used.length) return [];
   const near = neighbours(stops), n = stops.length;
 
+  /** Linien an der Haltestelle und an denen, die zu Fuß dazugehören */
+  const around = stops.map((_, i) => [...new Set([i, ...near[i].map(([k]) => k)].flatMap((k) => stops[k].l))]);
+  const same = around.map((list) => list.reduce((all, k) => all.set(lines[k].m, (all.get(lines[k].m) ?? 0) + 1), new Map<string, number>()));
+
   // Knoten: erst die Haltestellen, dann jeder Halt jeder Linie. Einsteigen kostet Wartezeit, Aussteigen nichts.
   const base: number[] = [];
   let size = n;
@@ -52,7 +61,7 @@ export function suggestStart(stops: Stop[], lines: Line[], most = 3): Idea[] {
   near.forEach((list, i) => list.forEach(([k, d]) => edges[i].push([k, d / WALK])));
   lines.forEach((l, i) => {
     const [speed, wait] = PACE[l.m] ?? PACE.bus;
-    l.s.forEach((s, k) => { edges[s].push([base[i] + k, wait]); edges[base[i] + k].push([s, 0]); });
+    l.s.forEach((s, k) => { edges[s].push([base[i] + k, waiting(wait, same[s].get(l.m)!)]); edges[base[i] + k].push([s, 0]); });
     for (const [a, b, d] of hops(l, stops)) {
       const t = (d * 1.2) / 1000 / speed * 60 + 0.3;
       edges[base[i] + a].push([base[i] + b, t]);
@@ -90,28 +99,31 @@ export function suggestStart(stops: Stop[], lines: Line[], most = 3): Idea[] {
     }
   };
 
-  /** Linien an der Haltestelle und an denen, die zu Fuß dazugehören */
-  const around = (i: number) => new Set([i, ...near[i].map(([k]) => k)].flatMap((k) => stops[k].l));
-
   // Alle Haltestellen durchzurechnen dauert bei großen Busnetzen zu lange. Die mit den meisten Linien und die mittigsten reichen.
   const count = Math.min(used.length, Math.max(20, Math.min(150, Math.round(6e6 / size))));
   const middle: P = [0, 1].map((k) => used.reduce((sum, i) => sum + stops[i].p[k], 0) / used.length) as P;
-  const weight = new Map(used.map((i) => [i, around(i).size])), far = new Map(used.map((i) => [i, metres(stops[i].p, middle)]));
+  const weight = new Map(used.map((i) => [i, around[i].length])), far = new Map(used.map((i) => [i, metres(stops[i].p, middle)]));
   const busy = used.slice().sort((a, b) => weight.get(b)! - weight.get(a)! || far.get(a)! - far.get(b)!), central = used.slice().sort((a, b) => far.get(a)! - far.get(b)!);
   const pick = new Set([...busy.slice(0, Math.ceil(count * 0.75)), ...central.slice(0, Math.floor(count * 0.25))]);
 
-  const ranked = [...pick].map((i) => {
+  const found = [...pick].map((i) => {
     travel(i);
     // Wohin keine Linie führt, dorthin muss man laufen.
     const sum = used.reduce((all, k) => all + Math.min(times[k], (metres(stops[i].p, stops[k].p) * 1.3) / WALK), 0);
-    return { i, minutes: sum / Math.max(1, used.length - 1) };
-  }).sort((a, b) => a.minutes - b.minutes || weight.get(b.i)! - weight.get(a.i)!);
+    const direct = new Set(around[i].flatMap((k) => lines[k].s));
+    direct.delete(i);
+    return { i, minutes: sum / Math.max(1, used.length - 1), direct: direct.size };
+  });
+  const top = Math.max(1, ...found.map((x) => x.direct)), score = (x: typeof found[number]) => x.minutes * (1 - (DIRECT * x.direct) / top);
+  const ranked = found.sort((a, b) => score(a) - score(b) || weight.get(b.i)! - weight.get(a.i)!);
 
+  // In einem großen Gebiet sollen die Vorschläge nicht alle in derselben Stadt liegen.
+  const apart = Math.max(400, used.reduce((sum, i) => sum + far.get(i)!, 0) / used.length * 0.1);
   const out: Idea[] = [];
-  for (const { i, minutes } of ranked) {
+  for (const { i, minutes, direct } of ranked) {
     if (out.length === most) break;
-    if (out.some((o) => metres(o.stop.p, stops[i].p) < 400)) continue;
-    out.push({ stop: stops[i], lines: weight.get(i)!, minutes });
+    if (out.some((o) => metres(o.stop.p, stops[i].p) < apart)) continue;
+    out.push({ stop: stops[i], lines: weight.get(i)!, direct, minutes });
   }
   return out;
 }

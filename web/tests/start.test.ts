@@ -59,6 +59,27 @@ describe("Startpunkt", () => {
       [["tram", ["A", "B", "C", "D", "E", "F"]], ["bus", ["F", "X"]], ["bus", ["F", "X"]], ["bus", ["F", "X"]]]);
     expect(["C", "D"]).toContain(suggestStart(stops, lines)[0].stop.n);
   });
+  it("zieht einen großen Knoten der bloßen Mitte vor", () => {
+    // M liegt genau in der Mitte, hat aber nur eine Linie. Am Knoten K daneben treffen sich vier.
+    const { stops, lines } = net({ A: [-30, 0], B: [-15, 0], M: [0, 0], K: [6, 0], C: [18, 0], D: [30, 0], N: [6, 20], S: [6, -20], P: [-10, 20], Q: [-10, -20] },
+      [["regional", ["A", "B", "M", "K", "C", "D"]], ["regional", ["N", "K", "S"]], ["regional", ["P", "K", "D"]], ["regional", ["Q", "K", "C"]]]);
+    const [first] = suggestStart(stops, lines);
+    expect(first.stop.n).toBe("K");
+    expect(first.direct).toBe(9);
+  });
+  it("rechnet mit kürzerer Wartezeit, wo mehrere Linien halten", () => {
+    const places: Record<string, P> = { A: [0, 0], B: [5, 0], C: [10, 0] }, all = ["A", "B", "C"];
+    const at = (n: number) => { const { stops, lines } = net(places, Array.from({ length: n }, () => ["regional", all] as [string, string[]])); return suggestStart(stops, lines)[0].minutes; };
+    expect(at(4)).toBeLessThan(at(1));
+    expect(at(50)).toBeGreaterThan(at(1) - 13 * 2 / 3);
+  });
+  it("verteilt die Vorschläge in großen Gebieten", () => {
+    const places: Record<string, P> = {};
+    for (let i = 0; i <= 100; i++) places[i] = [i, 0];
+    const { stops, lines } = net(places, [["regional", Object.keys(places)]]), list = suggestStart(stops, lines);
+    expect(list.length).toBe(3);
+    list.forEach((a, i) => list.slice(i + 1).forEach((b) => expect(Math.abs(a.stop.p[0] - b.stop.p[0]) * 71.5).toBeGreaterThan(2)));
+  });
   it("hängt angehängte Halte an den nächsten Halt", () => {
     const { stops, lines } = net({ A: [0, 0], B: [2, 0], C: [4, 0], D: [6, 0], Z: [2, 1] }, [["tram", ["A", "B", "C", "D", "Z"]]]);
     expect(hops(lines[0], stops)[3].slice(0, 2)).toEqual([1, 4]);
